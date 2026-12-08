@@ -47,6 +47,11 @@ STRIPE_DEFAULT_SHIPPING_TAX_CODE = getattr(
 # See: https://docs.stripe.com/tax/tax-codes?tax_code=shipping
 
 STRIPE_BYPASS_ORDER_PREVIEW = getattr(settings, "STRIPE_BYPASS_ORDER_PREVIEW", False)
+
+STRIPE_PAYMENT_METHOD_CONFIGURATION_ID = getattr(
+    settings, "STRIPE_PAYMENT_METHOD_CONFIGURATION_ID", None
+)
+
 STRIPE_WAIT_FOR_PAYMENT_CONFIRMATION = getattr(
     settings, "STRIPE_WAIT_FOR_PAYMENT_CONFIRMATION", True
 )

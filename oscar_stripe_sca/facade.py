@@ -195,6 +195,31 @@ class Facade:
 
         return self._get_order_confirmation_url()
 
+    def _get_payment_method_configuration_id(self, basket):
+        return settings.STRIPE_PAYMENT_METHOD_CONFIGURATION_ID
+
+    def _get_payment_method(self, basket, capture_method):
+        payment_method = {}
+
+        payment_method_configuration_id = self._get_payment_method_configuration_id(
+            basket
+        )
+        if payment_method_configuration_id:
+            payment_method.update({
+                "payment_method_configuration": payment_method_configuration_id,
+            })
+
+        if capture_method == CAPTURE_METHOD_MANUAL:
+            payment_method.update({
+                "payment_method_options": {
+                    "card": {
+                        "request_multicapture": "if_available"
+                    }
+                }
+            })
+
+        return payment_method
+
     def _get_capture_method(self, basket):
         if self._is_pending_tax_exemption(basket):
             return CAPTURE_METHOD_MANUAL
@@ -212,6 +237,7 @@ class Facade:
 
         session_mode = self._get_session_mode(basket)
         capture_method = self._get_capture_method(basket)
+        payment_method = self._get_payment_method(basket, capture_method)
         success_url = self._get_success_url(basket)
         cancel_url = self._get_cancel_url(basket)
 
@@ -223,6 +249,8 @@ class Facade:
             "success_url": success_url,
             "cancel_url": cancel_url,
         }
+        session_params.update(payment_method)
+
         if session_mode == SESSION_MODE_PAYMENT:
             session_params.update(
                 {"customer_creation": "always"}
@@ -235,13 +263,6 @@ class Facade:
                 payment_intent_data["receipt_email"] = customer_email
             session_params["payment_intent_data"] = payment_intent_data
 
-        if capture_method == CAPTURE_METHOD_MANUAL:
-            payment_method_options = {
-                "card": {
-                    "request_multicapture": "if_available"
-                }
-            }
-            session_params["payment_method_options"] = payment_method_options
 
         if self._should_compute_tax(basket):
             tax_session_params = self._get_tax_session_params(
